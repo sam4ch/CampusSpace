@@ -1,11 +1,16 @@
 openapi: 3.0.3
 info:
-  title: CampusSpace - PAM template API
-  version: 1.0.0
+  title: CampusSpace - PAM API
+  version: 1.1.0
   description: |
     Independently reconstructed from the supplied Dart template and L5.
     This is NOT the missing instructor-provided OpenAPI specification.
-    Documents the base API only; CampusSpace entities will be added later.
+    Includes the supplied base API and independently developed CampusSpace entities.
+    Rooms are shared; writes require an administrator assigned by the local CLI.
+    Bookings and favorites are private to the JWT owner. Foreign bookings return 404.
+    Dates and hours use campus wall-clock time; the server runs in Europe/Chisinau.
+    CampusSpace search is a literal substring (SQLite LIKE, ASCII case-insensitive,
+    Cyrillic case-sensitive). Base notes keep the template's wildcard semantics.
     Error message text is descriptive; clients must branch on error.code.
     Unknown routes return 404 NOT_FOUND. Lab CORS permits all origins,
     GET/POST/PUT/DELETE/OPTIONS and Content-Type/Authorization headers.
@@ -181,6 +186,231 @@ paths:
             '*/*':
               schema: {type: string, format: binary}
         '404': {$ref: '#/components/responses/NotFound'}
+  /rooms:
+    get:
+      operationId: listRooms
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Search'}
+      responses:
+        '200': {$ref: '#/components/responses/RoomPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createRoom
+      summary: Administrator creates a room
+      requestBody: {$ref: '#/components/requestBodies/RoomInput'}
+      responses:
+        '201': {$ref: '#/components/responses/Room'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /rooms/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: getRoom
+      responses:
+        '200': {$ref: '#/components/responses/Room'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateRoom
+      summary: Administrator replaces room fields
+      description: Capacity and hours cannot invalidate pending or approved bookings.
+      requestBody: {$ref: '#/components/requestBodies/RoomInput'}
+      responses:
+        '200': {$ref: '#/components/responses/Room'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CampusConflict'}
+    delete:
+      operationId: deleteRoom
+      summary: Administrator deletes a room without booking history
+      responses:
+        '204': {description: Deleted; empty body. Favorites cascade.}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CampusConflict'}
+  /rooms/{id}/availability:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: roomAvailability
+      summary: Occupied intervals, with no user IDs or booking details
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Pending and approved intervals ordered by startTime
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [roomId, date, intervals]
+                properties:
+                  roomId: {type: integer}
+                  date: {type: string, format: date}
+                  intervals:
+                    type: array
+                    items:
+                      type: object
+                      required: [startTime, endTime]
+                      properties:
+                        startTime: {$ref: '#/components/schemas/Time'}
+                        endTime: {$ref: '#/components/schemas/Time'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /bookings:
+    get:
+      operationId: listBookings
+      summary: Current user's bookings, newest ID first
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Search'}
+      responses:
+        '200': {$ref: '#/components/responses/BookingPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: createBooking
+      description: |
+        Server assigns owner and pending status. Must start in the future, fit
+        room capacity/hours and not overlap pending/approved bookings of ANY user.
+        Adjacent intervals are allowed. Validation and write are transactional.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/BookingInput'}
+                - type: object
+                  properties:
+                    status: {type: string, enum: [pending], default: pending}
+      responses:
+        '201': {$ref: '#/components/responses/Booking'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CampusConflict'}
+  /bookings/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: getBooking
+      responses:
+        '200': {$ref: '#/components/responses/Booking'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateBooking
+      description: |
+        Owner may replace all input fields of a pending booking, or cancel a
+        pending/approved booking with the sole field status=cancelled.
+        A student cannot approve their own booking. Terminal states cannot reopen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - allOf:
+                    - {$ref: '#/components/schemas/BookingInput'}
+                    - type: object
+                      properties:
+                        status: {type: string, enum: [pending]}
+                - type: object
+                  additionalProperties: false
+                  required: [status]
+                  properties:
+                    status: {type: string, enum: [cancelled]}
+      responses:
+        '200': {$ref: '#/components/responses/Booking'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CampusConflict'}
+    delete:
+      operationId: deleteBooking
+      description: Owner may delete only a non-active booking; cancel first if needed.
+      responses:
+        '204': {description: Deleted; empty body}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CampusConflict'}
+  /admin/bookings:
+    get:
+      operationId: listAdminBookings
+      summary: Administrator views all bookings for demonstration
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Search'}
+      responses:
+        '200': {$ref: '#/components/responses/BookingPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /bookings/{id}/status:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    put:
+      operationId: changeBookingStatus
+      description: |
+        Administrator only. pending -> approved/rejected/cancelled;
+        approved -> completed/cancelled. completed requires the end time to have passed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: {type: string, enum: [approved, rejected, cancelled, completed]}
+      responses:
+        '200': {$ref: '#/components/responses/Booking'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CampusConflict'}
+  /favorites:
+    get:
+      operationId: listFavorites
+      summary: Current user's favorite rooms, ascending room ID
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Search'}
+      responses:
+        '200': {$ref: '#/components/responses/RoomPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /favorites/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    put:
+      operationId: addFavorite
+      description: Idempotent addition of a room by room ID. No request body required.
+      responses:
+        '200': {$ref: '#/components/responses/Room'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: deleteFavorite
+      description: Remove own favorite by room ID; missing or foreign favorite returns 404.
+      responses:
+        '204': {description: Deleted; empty body}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
 components:
   securitySchemes:
     bearerAuth:
@@ -189,6 +419,21 @@ components:
       bearerFormat: JWT
       description: HS256 token returned by login/register; template lifetime is 7 days.
   parameters:
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 1, default: 1}
+      description: Invalid values default to 1; values below 1 clamp to 1.
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      description: Invalid values default to 20; integers clamp to 1..100.
+    Search:
+      name: search
+      in: query
+      schema: {type: string, default: ''}
+      description: Trimmed literal substring; rooms match name/building/type, bookings match purpose/room name.
     Id:
       name: id
       in: path
@@ -196,6 +441,11 @@ components:
       schema: {type: integer, minimum: 1}
       description: Server-generated ID. Invalid or missing IDs return 404.
   requestBodies:
+    RoomInput:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/RoomInput'}
     NoteInput:
       required: true
       content:
@@ -208,6 +458,77 @@ components:
               content: {type: string, default: ''}
           example: {title: 'Покупки', content: 'молоко, хлеб'}
   schemas:
+    Time:
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+      example: '10:00'
+    RoomInput:
+      type: object
+      required: [name, building, floor, type, capacity, equipment, description, opensAt, closesAt]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 2000}
+        building: {type: string, minLength: 1, maxLength: 2000}
+        floor: {type: integer, minimum: -5, maximum: 100}
+        type: {type: string, minLength: 1, maxLength: 2000}
+        capacity: {type: integer, minimum: 1, maximum: 10000}
+        equipment:
+          type: array
+          maxItems: 50
+          items: {type: string, minLength: 1, maxLength: 100}
+        description: {type: string, minLength: 1, maxLength: 2000}
+        opensAt: {$ref: '#/components/schemas/Time'}
+        closesAt: {$ref: '#/components/schemas/Time'}
+    Room:
+      allOf:
+        - {$ref: '#/components/schemas/RoomInput'}
+        - type: object
+          required: [id, createdAt, isFavorite]
+          properties:
+            id: {type: integer, minimum: 1}
+            createdAt: {type: string, format: date-time}
+            isFavorite: {type: boolean, description: Favorite status for the requesting user}
+    BookingInput:
+      type: object
+      required: [roomId, date, startTime, endTime, participants, purpose]
+      properties:
+        roomId: {type: integer, minimum: 1}
+        date: {type: string, format: date, example: '2026-12-01'}
+        startTime: {$ref: '#/components/schemas/Time'}
+        endTime: {$ref: '#/components/schemas/Time'}
+        participants: {type: integer, minimum: 1}
+        purpose: {type: string, minLength: 1, maxLength: 2000}
+    Booking:
+      allOf:
+        - {$ref: '#/components/schemas/BookingInput'}
+        - type: object
+          required: [id, status, createdAt]
+          properties:
+            id: {type: integer, minimum: 1}
+            status: {type: string, enum: [pending, approved, rejected, cancelled, completed]}
+            createdAt: {type: string, format: date-time}
+    PageMetadata:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        page: {type: integer, minimum: 1}
+        limit: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
+    RoomPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMetadata'}
+        - type: object
+          properties:
+            items:
+              type: array
+              items: {$ref: '#/components/schemas/Room'}
+    BookingPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMetadata'}
+        - type: object
+          properties:
+            items:
+              type: array
+              items: {$ref: '#/components/schemas/Booking'}
     User:
       type: object
       required: [id, email, name]
@@ -240,9 +561,39 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: {type: string, enum: [VALIDATION_ERROR, UNAUTHORIZED, EMAIL_TAKEN, NOT_FOUND]}
+            code: {type: string, enum: [VALIDATION_ERROR, UNAUTHORIZED, EMAIL_TAKEN, NOT_FOUND, FORBIDDEN, BOOKING_CONFLICT, INVALID_STATUS, ROOM_IN_USE, BOOKING_ACTIVE]}
             message: {type: string, minLength: 1}
   responses:
+    Room:
+      description: Room representation
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Room'}
+    RoomPage:
+      description: Paginated rooms, ascending ID, total before pagination
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/RoomPage'}
+    Booking:
+      description: Booking representation
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Booking'}
+    BookingPage:
+      description: Paginated bookings, descending ID, total before pagination
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/BookingPage'}
+    Forbidden:
+      description: Administrator access required; error.code is FORBIDDEN
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    CampusConflict:
+      description: BOOKING_CONFLICT, INVALID_STATUS, ROOM_IN_USE or BOOKING_ACTIVE; no mutation applied
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
     Auth:
       description: Authentication succeeded
       content:
