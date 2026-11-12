@@ -4,10 +4,45 @@ import '../models/room.dart';
 import 'api_client.dart';
 import 'result.dart';
 import 'room_repository.dart';
+import 'room_page.dart';
 
-class HttpRoomRepository implements RoomRepository {
+class HttpRoomRepository implements RoomRepository, PagedRooms {
   HttpRoomRepository(this.api);
   final ApiClient api;
+  @override
+  Future<Result<RoomPage>> fetchPage({
+    int page = 1,
+    int limit = 20,
+    String search = '',
+    bool lab = false,
+    bool small = false,
+    bool projector = false,
+  }) => api.request(
+    'GET',
+    '/rooms',
+    query: {
+      'page': '$page',
+      'limit': '$limit',
+      'search': search,
+      if (lab) 'type': 'Лаборатория',
+      if (small) 'maxCapacity': '20',
+      if (projector) 'projector': 'true',
+    },
+    decode: (value) {
+      final json = value as Map<String, dynamic>;
+      final rows = (json['items'] as List)
+          .map((r) => Room.fromJson(r as Map<String, dynamic>))
+          .toList();
+      final total = json['total'] as int;
+      if (json['page'] != page ||
+          json['limit'] != limit ||
+          total < 0 ||
+          rows.length > limit) {
+        throw const FormatException('Invalid page');
+      }
+      return RoomPage(rows, total);
+    },
+  );
   String _path(String id) => '/rooms/${Uri.encodeComponent(id)}';
   Room _decode(Object? value) => Room.fromJson(value as Map<String, dynamic>);
 

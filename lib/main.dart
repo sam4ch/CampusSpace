@@ -10,6 +10,7 @@ import 'data/auth_api.dart';
 import 'data/token_store.dart';
 import 'models/auth_controller.dart';
 import 'models/room_model.dart';
+import 'models/catalog_model.dart';
 import 'models/booking_model.dart';
 import 'data/room_repository.dart';
 import 'data/booking_repository.dart';
@@ -136,6 +137,13 @@ class _SessionDataScopeState extends State<_SessionDataScope> {
     providers: [
       Provider<RoomRepository>.value(value: rooms),
       Provider<BookingRepository>.value(value: bookings),
+      ChangeNotifierProvider(
+        create: (_) {
+          final model = CatalogModel(rooms);
+          if (widget.authenticated) unawaited(model.search(''));
+          return model;
+        },
+      ),
       ChangeNotifierProvider(
         create: (_) {
           final model = RoomModel(rooms);

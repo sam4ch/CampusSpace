@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import '../models/catalog_model.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,29 +17,33 @@ class RoomCatalogScreen extends StatefulWidget {
 }
 
 class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
-  String _query = '';
+  final _search = TextEditingController();
+  Timer? _debounce;
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void reload() {
+    context.read<RoomModel>().load();
+    context.read<CatalogModel>().search(_search.text);
+  }
+
   bool _lab = false, _small = false, _projector = false;
   @override
   Widget build(BuildContext context) {
     final model = context.watch<RoomModel>();
-    final rooms = model.rooms
-        .where(
-          (room) =>
-              room.name.toLowerCase().contains(_query.toLowerCase()) &&
-              (!_lab || room.type == 'Лаборатория') &&
-              (!_small || room.capacity <= 20) &&
-              (!_projector || room.equipment.contains('Проектор')),
-        )
-        .toList();
+    final catalog = context.watch<CatalogModel>();
+    final rooms = catalog.items;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Каталог помещений'),
         actions: [
           IconButton(
             tooltip: 'Обновить каталог',
-            onPressed: model.isLoading || model.isSaving
-                ? null
-                : () => context.read<RoomModel>().load(),
+            onPressed: model.isLoading || model.isSaving ? null : reload,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -43,7 +51,7 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
       body: SafeArea(
         child: DataView(
           models: [model],
-          onRetry: () => context.read<RoomModel>().load(),
+          onRetry: reload,
           builder: (context) => Column(
             children: [
               Padding(
@@ -51,7 +59,22 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
                 child: Column(
                   children: [
                     TextField(
-                      onChanged: (value) => setState(() => _query = value),
+                      controller: _search,
+                      onChanged: (value) {
+                        _debounce?.cancel();
+                        _debounce = Timer(
+                          const Duration(milliseconds: 350),
+                          () {
+                            if (mounted) {
+                              context.read<CatalogModel>().search(value);
+                            }
+                          },
+                        );
+                      },
+                      onSubmitted: (value) {
+                        _debounce?.cancel();
+                        catalog.search(value);
+                      },
                       decoration: const InputDecoration(
                         labelText: 'Поиск по названию',
                         prefixIcon: Icon(Icons.search),
@@ -64,27 +87,49 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
                         FilterChip(
                           label: const Text('Лаборатория'),
                           selected: _lab,
-                          onSelected: (value) => setState(() => _lab = value),
+                          onSelected: (value) => setState(() {
+                            _lab = value;
+                            catalog.lab = value;
+                            catalog.search(_search.text);
+                          }),
                         ),
                         FilterChip(
                           label: const Text('До 20 мест'),
                           selected: _small,
-                          onSelected: (value) => setState(() => _small = value),
+                          onSelected: (value) => setState(() {
+                            _small = value;
+                            catalog.small = value;
+                            catalog.search(_search.text);
+                          }),
                         ),
                         FilterChip(
                           label: const Text('Проектор'),
                           selected: _projector,
-                          onSelected: (value) =>
-                              setState(() => _projector = value),
+                          onSelected: (value) => setState(() {
+                            _projector = value;
+                            catalog.projector = value;
+                            catalog.search(_search.text);
+                          }),
                         ),
                       ],
                     ),
                     Text(
-                      '${rooms.length} помещений · избранных ${model.favoriteCount}',
+                      'Загружено ${catalog.items.length} из ${catalog.total} · избранных ${model.favoriteCount}',
                     ),
                   ],
                 ),
               ),
+              if (catalog.busy) const LinearProgressIndicator(),
+              if (catalog.error != null)
+                Row(
+                  children: [
+                    Expanded(child: Text(catalog.error!)),
+                    TextButton(
+                      onPressed: catalog.busy ? null : catalog.loadMore,
+                      child: const Text('Повторить загрузку'),
+                    ),
+                  ],
+                ),
               Expanded(
                 child: rooms.isEmpty
                     ? const Center(child: Text('Помещения не найдены'))
@@ -99,6 +144,14 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
                         ),
                       ),
               ),
+              if (catalog.hasMore)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FilledButton(
+                    onPressed: catalog.busy ? null : catalog.loadMore,
+                    child: const Text('Загрузить ещё'),
+                  ),
+                ),
             ],
           ),
         ),
