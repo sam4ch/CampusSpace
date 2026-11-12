@@ -11,6 +11,8 @@ late final Database db;
 /// Opens (and creates, on first run) the database and its schema.
 void initDb(String path) {
   db = sqlite3.open(path);
+  db.execute('PRAGMA foreign_keys = ON');
+  db.execute('PRAGMA busy_timeout = 5000');
   db.execute('''
     CREATE TABLE IF NOT EXISTS users (
       id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,6 +38,23 @@ void initDb(String path) {
       size       INTEGER NOT NULL,
       path       TEXT    NOT NULL,
       created_at TEXT    NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_users (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS rooms (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      building TEXT NOT NULL,
+      floor INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      capacity INTEGER NOT NULL CHECK(capacity > 0),
+      equipment TEXT NOT NULL,
+      description TEXT NOT NULL,
+      opens_at TEXT NOT NULL,
+      closes_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
     );
   ''');
 }

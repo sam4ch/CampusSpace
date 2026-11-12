@@ -14,12 +14,13 @@ import 'package:server/db.dart';
 import 'package:server/errors.dart';
 import 'package:server/files.dart';
 import 'package:server/notes.dart';
+import 'package:server/rooms.dart';
 
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
 
-  initDb('app.db'); // creates app.db + schema on first start
-  initFileStorage('uploads'); // creates uploads/ on first start
+  initDb(Platform.environment['DB_PATH'] ?? 'app.db');
+  initFileStorage(Platform.environment['UPLOAD_DIR'] ?? 'uploads');
 
   final router =
       Router(notFoundHandler: (Request r) => notFound('Route not found'))
@@ -33,6 +34,11 @@ Future<void> main() async {
         ..get('/notes/<id>', requireAuth(getNote))
         ..put('/notes/<id>', requireAuth(updateNote))
         ..delete('/notes/<id>', requireAuth(deleteNote))
+        ..get('/rooms', requireAuth(listRooms))
+        ..post('/rooms', requireAuth(createRoom))
+        ..get('/rooms/<id>', requireAuth(getRoom))
+        ..put('/rooms/<id>', requireAuth(updateRoom))
+        ..delete('/rooms/<id>', requireAuth(deleteRoom))
         ..post('/files', requireAuth(uploadFile))
         ..get('/files/<id>', downloadFile);
 
