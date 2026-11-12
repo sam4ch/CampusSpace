@@ -1,8 +1,10 @@
-import '../models/room.dart';
+import 'package:campus_space/models/room.dart';
+
 import 'mock_data.dart';
 import 'mock_repository.dart';
 import 'mock_settings.dart';
-import 'room_repository.dart';
+
+import 'package:campus_space/data/room_repository.dart';
 
 class MockRoomRepository extends MockRepository<Room>
     implements RoomRepository {

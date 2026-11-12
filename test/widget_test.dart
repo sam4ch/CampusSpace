@@ -1,4 +1,5 @@
-import 'package:campus_space/data/mock_settings.dart';
+import 'support/mock_settings.dart';
+
 import 'package:campus_space/models/booking.dart';
 import 'package:campus_space/models/booking_model.dart';
 import 'package:campus_space/models/room_model.dart';
@@ -22,7 +23,7 @@ Future<GoRouter> start(WidgetTester tester, [String path = '/login']) async {
   final router = createRouter(auth: auth, initialLocation: path);
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    CampusSpaceRoot(
+    testRoot(
       routerConfig: router,
       auth: auth,
       settings: MockSettings(latency: const Duration(milliseconds: 30)),
@@ -64,7 +65,7 @@ void main() {
       addTearDown(router.dispose);
       final settings = MockSettings()..simulateError = true;
       await tester.pumpWidget(
-        CampusSpaceRoot(routerConfig: router, auth: auth, settings: settings),
+        testRoot(routerConfig: router, auth: auth, settings: settings),
       );
       expect(find.byType(CircularProgressIndicator), findsWidgets);
       await tester.pumpAndSettle();

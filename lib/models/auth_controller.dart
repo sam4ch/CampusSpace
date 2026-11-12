@@ -129,6 +129,28 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<void>? _expiring;
+  Future<void> expire(String rejectedToken) {
+    if (_disposed || _token != rejectedToken) return Future.value();
+    return _expiring ??= _expire().whenComplete(() => _expiring = null);
+  }
+
+  Future<void> _expire() async {
+    _busy = true;
+    _signedOut();
+    _notify();
+    try {
+      await tokens.clear();
+    } on PlatformException {
+      _restoreStorageFailed();
+    } on StateError {
+      _restoreStorageFailed();
+    } finally {
+      _busy = false;
+      _notify();
+    }
+  }
+
   void _signedIn(AuthSession session) {
     _token = session.token;
     _user = session.user;

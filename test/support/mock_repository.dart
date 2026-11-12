@@ -1,6 +1,7 @@
 import 'mock_settings.dart';
-import 'repository.dart';
-import 'result.dart';
+
+import 'package:campus_space/data/repository.dart';
+import 'package:campus_space/data/result.dart';
 
 /// Shared CRUD mechanics; subclasses supply identity and domain rules.
 abstract class MockRepository<T> implements Repository<T> {

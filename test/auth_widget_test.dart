@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:campus_space/data/mock_settings.dart';
+import 'support/mock_settings.dart';
+
 import 'package:campus_space/main.dart';
 import 'package:campus_space/models/auth_controller.dart';
 import 'package:campus_space/models/room_model.dart';
@@ -27,7 +28,7 @@ Future<GoRouter> mount(
   final router = createRouter(auth: auth, initialLocation: path);
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    CampusSpaceRoot(
+    testRoot(
       auth: auth,
       routerConfig: router,
       settings: MockSettings(latency: Duration.zero),
@@ -176,9 +177,9 @@ void main() {
       final auth = await fixtureAuth(signedIn: true);
       final router = await mount(tester, auth, '/rooms');
       final old = tester.element(find.byType(CampusSpaceApp)).read<RoomModel>();
-    final update = old.update(old.byId('r5')!.copyWith(isFavorite: true));
-    await tester.pumpAndSettle();
-    await update;
+      final update = old.update(old.byId('r5')!.copyWith(isFavorite: true));
+      await tester.pumpAndSettle();
+      await update;
       expect(old.favoriteCount, 7);
       await auth.logout();
       await tester.pumpAndSettle();

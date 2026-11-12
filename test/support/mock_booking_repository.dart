@@ -1,11 +1,13 @@
-import '../models/booking.dart';
-import '../validation/booking_validators.dart';
-import 'booking_repository.dart';
+import 'package:campus_space/models/booking.dart';
+import 'package:campus_space/validation/booking_validators.dart';
+import 'package:campus_space/data/booking_repository.dart';
+
 import 'mock_data.dart';
 import 'mock_repository.dart';
 import 'mock_settings.dart';
-import 'result.dart';
-import 'room_repository.dart';
+
+import 'package:campus_space/data/result.dart';
+import 'package:campus_space/data/room_repository.dart';
 
 class MockBookingRepository extends MockRepository<Booking>
     implements BookingRepository {

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:campus_space/data/mock_room_repository.dart';
-import 'package:campus_space/data/mock_booking_repository.dart';
-import 'package:campus_space/data/mock_settings.dart';
+
+import 'support/mock_room_repository.dart';
+import 'support/mock_booking_repository.dart';
+import 'support/mock_settings.dart';
+
 import 'package:campus_space/data/result.dart';
 import 'package:campus_space/models/room.dart';
 import 'package:campus_space/models/booking.dart';

@@ -13,9 +13,9 @@ import 'models/room_model.dart';
 import 'models/booking_model.dart';
 import 'data/room_repository.dart';
 import 'data/booking_repository.dart';
-import 'data/mock_room_repository.dart';
-import 'data/mock_booking_repository.dart';
-import 'data/mock_settings.dart';
+import 'data/api_client.dart';
+import 'data/http_room_repository.dart';
+import 'data/http_booking_repository.dart';
 import 'router.dart';
 
 void main() {
@@ -29,13 +29,17 @@ class CampusSpaceRoot extends StatefulWidget {
     super.key,
     this.routerConfig,
     this.auth,
-    this.settings,
+    this.client,
+    this.roomRepositoryFactory,
+    this.bookingRepositoryFactory,
     this.roomRepository,
     this.bookingRepository,
   });
   final GoRouter? routerConfig;
   final AuthController? auth;
-  final MockSettings? settings;
+  final http.Client? client;
+  final RoomRepository Function()? roomRepositoryFactory;
+  final BookingRepository Function(RoomRepository)? bookingRepositoryFactory;
   final RoomRepository? roomRepository;
   final BookingRepository? bookingRepository;
 
@@ -47,20 +51,27 @@ class _CampusSpaceRootState extends State<CampusSpaceRoot> {
   http.Client? _client;
   late final AuthController _auth;
   late final GoRouter _router;
+  late final ApiClient _api;
 
   @override
   void initState() {
     super.initState();
+    _client = widget.client ?? http.Client();
     if (widget.auth != null) {
       _auth = widget.auth!;
     } else {
-      _client = http.Client();
       _auth = AuthController(
         AuthApi(ApiConfig.baseUrl, _client!),
         TokenStore(),
       );
     }
     _router = widget.routerConfig ?? createRouter(auth: _auth);
+    _api = ApiClient(
+      ApiConfig.baseUrl,
+      _client!,
+      tokenProvider: () => _auth.token,
+      onUnauthorized: _auth.expire,
+    );
     if (_auth.status == AuthStatus.restoring) unawaited(_auth.restore());
   }
 
@@ -68,7 +79,7 @@ class _CampusSpaceRootState extends State<CampusSpaceRoot> {
   void dispose() {
     if (widget.routerConfig == null) _router.dispose();
     if (widget.auth == null) _auth.dispose();
-    _client?.close();
+    if (widget.client == null) _client?.close();
     super.dispose();
   }
 
@@ -79,9 +90,13 @@ class _CampusSpaceRootState extends State<CampusSpaceRoot> {
       builder: (_, auth, _) => _SessionDataScope(
         key: ValueKey(auth.sessionVersion),
         authenticated: auth.isAuthenticated,
-        settings: widget.settings,
-        roomRepository: widget.roomRepository,
+        roomRepository:
+            widget.roomRepository ??
+            widget.roomRepositoryFactory?.call() ??
+            HttpRoomRepository(_api),
         bookingRepository: widget.bookingRepository,
+        bookingRepositoryFactory: widget.bookingRepositoryFactory,
+        api: _api,
         child: CampusSpaceApp(routerConfig: _router),
       ),
     ),
@@ -94,13 +109,15 @@ class _SessionDataScope extends StatefulWidget {
     super.key,
     required this.authenticated,
     required this.child,
-    this.settings,
+    required this.api,
+    this.bookingRepositoryFactory,
     this.roomRepository,
     this.bookingRepository,
   });
   final bool authenticated;
   final Widget child;
-  final MockSettings? settings;
+  final ApiClient api;
+  final BookingRepository Function(RoomRepository)? bookingRepositoryFactory;
   final RoomRepository? roomRepository;
   final BookingRepository? bookingRepository;
   @override
@@ -108,16 +125,15 @@ class _SessionDataScope extends StatefulWidget {
 }
 
 class _SessionDataScopeState extends State<_SessionDataScope> {
-  late final MockSettings settings = widget.settings ?? MockSettings();
-  late final RoomRepository rooms =
-      widget.roomRepository ?? MockRoomRepository(settings);
+  late final RoomRepository rooms = widget.roomRepository!;
   late final BookingRepository bookings =
-      widget.bookingRepository ?? MockBookingRepository(settings, rooms);
+      widget.bookingRepository ??
+      widget.bookingRepositoryFactory?.call(rooms) ??
+      HttpBookingRepository(widget.api);
 
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
-      Provider<MockSettings>.value(value: settings),
       Provider<RoomRepository>.value(value: rooms),
       Provider<BookingRepository>.value(value: bookings),
       ChangeNotifierProvider(

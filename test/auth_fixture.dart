@@ -1,5 +1,14 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+import 'package:campus_space/main.dart';
+
+import 'support/mock_settings.dart';
+import 'support/mock_room_repository.dart';
+import 'support/mock_booking_repository.dart';
+
 import 'package:campus_space/data/auth_api.dart';
 import 'package:campus_space/data/token_store.dart';
 import 'package:campus_space/models/auth_controller.dart';
@@ -54,4 +63,21 @@ Future<AuthController> fixtureAuth({
   addTearDown(auth.dispose);
   await auth.restore();
   return auth;
+}
+
+Widget testRoot({
+  required AuthController auth,
+  required GoRouter routerConfig,
+  MockSettings? settings,
+}) {
+  final config = settings ?? MockSettings();
+  return Provider.value(
+    value: config,
+    child: CampusSpaceRoot(
+      auth: auth,
+      routerConfig: routerConfig,
+      roomRepositoryFactory: () => MockRoomRepository(config),
+      bookingRepositoryFactory: (rooms) => MockBookingRepository(config, rooms),
+    ),
+  );
 }

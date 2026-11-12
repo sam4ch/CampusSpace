@@ -1,4 +1,5 @@
-import 'package:campus_space/data/mock_data.dart';
+import 'support/mock_data.dart';
+
 import 'package:campus_space/validation/auth_validators.dart';
 import 'package:campus_space/validation/booking_validators.dart';
 import 'package:flutter_test/flutter_test.dart';

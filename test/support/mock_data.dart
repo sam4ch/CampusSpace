@@ -1,5 +1,5 @@
-import '../models/booking.dart';
-import '../models/room.dart';
+import 'package:campus_space/models/booking.dart';
+import 'package:campus_space/models/room.dart';
 
 /// Local examples for L2/L3, not the university's live timetable.
 abstract final class MockData {
