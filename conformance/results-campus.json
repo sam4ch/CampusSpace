@@ -1,0 +1,129 @@
+{
+  "suite": "CampusSpace entities",
+  "officialCourseSuite": false,
+  "timestamp": "2026-11-12T11:32:24.171936Z",
+  "passed": 30,
+  "total": 30,
+  "results": [
+    {
+      "name": "All CampusSpace routes require JWT",
+      "passed": true
+    },
+    {
+      "name": "Register two students and administrator candidate",
+      "passed": true
+    },
+    {
+      "name": "Registration cannot grant administrator rights",
+      "passed": true
+    },
+    {
+      "name": "Seed is repeatable: exactly 24 rooms",
+      "passed": true
+    },
+    {
+      "name": "Room pagination, ordering and normalization",
+      "passed": true
+    },
+    {
+      "name": "Only administrator can create rooms",
+      "passed": true
+    },
+    {
+      "name": "Room validation rejects capacity, hours and equipment",
+      "passed": true
+    },
+    {
+      "name": "Room search handles Cyrillic and literal percent",
+      "passed": true
+    },
+    {
+      "name": "Room get and missing ID return correct status",
+      "passed": true
+    },
+    {
+      "name": "Room edit is persisted and restricted",
+      "passed": true
+    },
+    {
+      "name": "Favorites PUT is idempotent",
+      "passed": true
+    },
+    {
+      "name": "Favorites are private and projected in room JSON",
+      "passed": true
+    },
+    {
+      "name": "Favorite pagination, search and missing room",
+      "passed": true
+    },
+    {
+      "name": "Booking creation is pending; server owns userId",
+      "passed": true
+    },
+    {
+      "name": "Booking validation rejects invalid calendar/time/capacity",
+      "passed": true
+    },
+    {
+      "name": "Overlapping bookings rejected across users",
+      "passed": true
+    },
+    {
+      "name": "Adjacent intervals accepted",
+      "passed": true
+    },
+    {
+      "name": "Private bookings do not leak through CRUD",
+      "passed": true
+    },
+    {
+      "name": "Booking search and pagination stay scoped to owner",
+      "passed": true
+    },
+    {
+      "name": "Availability exposes intervals without personal data",
+      "passed": true
+    },
+    {
+      "name": "Pending booking edits persist and exclude self from overlap",
+      "passed": true
+    },
+    {
+      "name": "Active bookings protect room capacity/hours/deletion",
+      "passed": true
+    },
+    {
+      "name": "Only administrator approves, edits then lock",
+      "passed": true
+    },
+    {
+      "name": "Cancellation releases interval and prevents reactivation",
+      "passed": true
+    },
+    {
+      "name": "Booking delete returns empty 204, repeated delete is 404",
+      "passed": true
+    },
+    {
+      "name": "Simultaneous overlapping requests yield one success",
+      "passed": true
+    },
+    {
+      "name": "SQLite and JWT session survive a server restart",
+      "passed": true
+    },
+    {
+      "name": "Favorite delete returns 204 and updates room flag",
+      "passed": true
+    },
+    {
+      "name": "Room delete cascades favorites but preserves booking history",
+      "passed": true
+    },
+    {
+      "name": "Original custom base contract still passes 37/37",
+      "passed": true
+    }
+  ]
+}
