@@ -9,16 +9,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'auth_fixture.dart';
+
 Future<GoRouter> start(WidgetTester tester, [String path = '/login']) async {
   tester.view.physicalSize = const Size(420, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  final router = createRouter(initialLocation: path);
+  final auth = await fixtureAuth(
+    signedIn: path != '/login' && path != '/register',
+  );
+  final router = createRouter(auth: auth, initialLocation: path);
   addTearDown(router.dispose);
   await tester.pumpWidget(
     CampusSpaceRoot(
       routerConfig: router,
+      auth: auth,
       settings: MockSettings(latency: const Duration(milliseconds: 30)),
     ),
   );
@@ -53,11 +59,12 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final router = createRouter(initialLocation: path);
+      final auth = await fixtureAuth(signedIn: true);
+      final router = createRouter(auth: auth, initialLocation: path);
       addTearDown(router.dispose);
       final settings = MockSettings()..simulateError = true;
       await tester.pumpWidget(
-        CampusSpaceRoot(routerConfig: router, settings: settings),
+        CampusSpaceRoot(routerConfig: router, auth: auth, settings: settings),
       );
       expect(find.byType(CircularProgressIndicator), findsWidgets);
       await tester.pumpAndSettle();
@@ -177,7 +184,9 @@ void main() {
     expect(model.bookings.length, before + 1);
   });
 
-  testWidgets('Registration validates and returns to login', (tester) async {
+  testWidgets('Registration validates and signs in with server response', (
+    tester,
+  ) async {
     final router = await start(tester, '/register');
     await press(tester, 'Создать аккаунт');
     expect(find.text('Введите имя'), findsOneWidget);
@@ -185,8 +194,8 @@ void main() {
     await type(tester, 'registrationEmail', 'samir@utm.md');
     await type(tester, 'registrationPassword', '123456');
     await press(tester, 'Создать аккаунт');
-    expect(router.routeInformationProvider.value.uri.path, '/login');
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(router.routeInformationProvider.value.uri.path, '/rooms');
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   testWidgets('Logout handles dismiss, no, yes and removes shell', (

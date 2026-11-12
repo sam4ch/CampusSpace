@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../data/mock_settings.dart';
+import '../data/result.dart';
+import '../models/auth_controller.dart';
 import '../models/room_model.dart';
 import '../models/booking_model.dart';
 import '../widgets/data_view.dart';
@@ -32,7 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Выйти из аккаунта?'),
         content: const Text(
-          'Вы вернётесь на экран входа. Учебные данные остаются в памяти до перезапуска.',
+          'Сохранённый вход будет удалён с этого устройства.',
         ),
         actions: [
           TextButton(
@@ -46,13 +47,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
-    if (ok == true && mounted) context.go('/login');
+    if (ok != true || !mounted) return;
+    final result = await context.read<AuthController>().logout();
+    if (!mounted) return;
+    if (result case Err(:final msg)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final rooms = context.watch<RoomModel>();
     final bookings = context.watch<BookingModel>();
+    final auth = context.watch<AuthController>();
     return Scaffold(
       appBar: AppBar(title: const Text('Профиль')),
       body: SafeArea(
@@ -61,14 +68,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             const Icon(Icons.person_outline, size: 64),
             const SizedBox(height: 12),
-            const Text(
-              'Учебный режим CampusSpace',
-              textAlign: TextAlign.center,
-            ),
+            Text(auth.user?.name ?? 'CampusSpace', textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            const Text(
-              'Вход и регистрация проверяют поля локально. Серверная учётная запись появится на L5.',
-            ),
+            Text(auth.user?.email ?? '', textAlign: TextAlign.center),
             const SizedBox(height: 16),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 100),
@@ -130,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: _logout,
+              onPressed: auth.isBusy ? null : _logout,
               icon: const Icon(Icons.logout),
               label: const Text('Выйти из аккаунта'),
             ),

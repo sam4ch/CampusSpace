@@ -1,5 +1,8 @@
 import 'package:go_router/go_router.dart';
 
+import 'models/auth_controller.dart';
+import 'screens/session_screen.dart';
+
 import 'screens/booking_detail_screen.dart';
 import 'screens/booking_form_screen.dart';
 import 'screens/favorites_screen.dart';
@@ -12,13 +15,29 @@ import 'screens/room_catalog_screen.dart';
 import 'screens/room_detail_screen.dart';
 import 'widgets/app_shell.dart';
 
-// Built once, outside build. Restart after changing the route map.
-final router = createRouter();
-
-GoRouter createRouter({String initialLocation = '/login'}) => GoRouter(
+// Built once by the composition root; session changes refresh the guard.
+GoRouter createRouter({
+  required AuthController auth,
+  String initialLocation = '/rooms',
+}) => GoRouter(
   initialLocation: initialLocation,
+  refreshListenable: auth,
+  redirect: (context, state) {
+    final path = state.uri.path;
+    if (auth.status == AuthStatus.restoring ||
+        auth.status == AuthStatus.retry) {
+      return path == '/session' ? null : '/session';
+    }
+    final authPage = path == '/login' || path == '/register';
+    if (!auth.isAuthenticated) return authPage ? null : '/login';
+    return authPage || path == '/session' ? '/rooms' : null;
+  },
   errorBuilder: (context, state) => const NotFoundScreen(),
   routes: [
+    GoRoute(
+      path: '/session',
+      builder: (context, state) => const SessionScreen(),
+    ),
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(
       path: '/register',

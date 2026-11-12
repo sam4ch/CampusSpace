@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Local L5 server uses HTTP. Release keeps the secure default. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

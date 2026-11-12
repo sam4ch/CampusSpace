@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../models/auth_controller.dart';
+import '../data/result.dart';
 
 import '../validation/auth_validators.dart';
 
@@ -15,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -23,13 +28,24 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _login() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _login() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Вход выполнен в демонстрационном режиме')),
+    setState(() => _busy = true);
+    final result = await context.read<AuthController>().login(
+      _emailCtrl.text,
+      _passwordCtrl.text,
     );
-    context.go('/rooms');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok():
+        _passwordCtrl.clear();
+        context.go('/rooms');
+      case Err(:final msg):
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+    }
   }
 
   @override
@@ -64,6 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       key: const ValueKey('loginEmail'),
                       controller: _emailCtrl,
+                      enabled: !_busy,
                       validator: AuthValidators.email,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
@@ -76,6 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       key: const ValueKey('loginPassword'),
                       controller: _passwordCtrl,
+                      enabled: !_busy,
                       validator: AuthValidators.password,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _login(),
@@ -86,15 +104,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       obscureText: true,
                     ),
                     const SizedBox(height: 24),
-                    FilledButton(onPressed: _login, child: const Text('Войти')),
+                    FilledButton(
+                      onPressed: _busy ? null : _login,
+                      child: _busy
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Войти'),
+                    ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => context.push('/register'),
+                      onPressed: _busy ? null : () => context.push('/register'),
                       child: const Text('Нет аккаунта? Регистрация'),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Учебный режим: подойдут любые корректные данные',
+                      'Войдите в аккаунт или зарегистрируйтесь',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),

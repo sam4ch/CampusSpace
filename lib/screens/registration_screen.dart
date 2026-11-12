@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../models/auth_controller.dart';
+import '../data/result.dart';
 
 import '../validation/auth_validators.dart';
 
@@ -15,6 +19,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -24,15 +29,25 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     super.dispose();
   }
 
-  void _register() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _register() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Данные проверены. Демо: аккаунт не создаётся.'),
-      ),
+    setState(() => _busy = true);
+    final result = await context.read<AuthController>().register(
+      _emailCtrl.text,
+      _passwordCtrl.text,
+      _nameCtrl.text,
     );
-    context.go('/login');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok():
+        _passwordCtrl.clear();
+        context.go('/rooms');
+      case Err(:final msg):
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+    }
   }
 
   @override
@@ -55,6 +70,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 TextFormField(
                   key: const ValueKey('registrationName'),
                   controller: _nameCtrl,
+                  enabled: !_busy,
                   validator: AuthValidators.name,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
@@ -67,6 +83,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 TextFormField(
                   key: const ValueKey('registrationEmail'),
                   controller: _emailCtrl,
+                  enabled: !_busy,
                   validator: AuthValidators.email,
                   textInputAction: TextInputAction.next,
                   keyboardType: TextInputType.emailAddress,
@@ -79,6 +96,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 TextFormField(
                   key: const ValueKey('registrationPassword'),
                   controller: _passwordCtrl,
+                  enabled: !_busy,
                   validator: AuthValidators.password,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _register(),
@@ -90,12 +108,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _register,
-                  child: const Text('Создать аккаунт'),
+                  onPressed: _busy ? null : _register,
+                  child: _busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Создать аккаунт'),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Учебный режим: проверка данных без создания аккаунта',
+                  'После регистрации вы сразу войдёте в аккаунт',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
