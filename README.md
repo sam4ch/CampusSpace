@@ -8,7 +8,10 @@ CampusSpace — мобильное приложение для поиска и �
 [server/SETUP_RU.md](server/SETUP_RU.md). Добавлены помещения, бронирования
 и личное избранное с сохранением в SQLite. Инструкция и демонстрация API —
 [server/CAMPUS_API_RU.md](server/CAMPUS_API_RU.md).
-Flutter пока использует mock L4; подключение JWT и HTTP — следующие этапы.
+Вход и регистрация Flutter подключены к backend, JWT сохраняется локально.
+[Запуск, данные для входа и проверки](L5_AUTH_GUIDE.md).
+Помещения, заявки и избранное пока используют mock L4; их HTTP-репозитории —
+следующий этап.
 
 Контракт базового API и сущностей CampusSpace: [openapi.yaml](openapi.yaml).
 Самостоятельный набор проверок: [conformance/README.md](conformance/README.md).
