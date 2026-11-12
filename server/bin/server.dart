@@ -16,6 +16,7 @@ import 'package:server/files.dart';
 import 'package:server/notes.dart';
 import 'package:server/rooms.dart';
 import 'package:server/bookings.dart';
+import 'package:server/favorites.dart';
 
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
@@ -48,6 +49,9 @@ Future<void> main() async {
         ..delete('/bookings/<id>', requireAuth(deleteBooking))
         ..get('/admin/bookings', requireAuth(listAdminBookings))
         ..put('/bookings/<id>/status', requireAuth(changeBookingStatus))
+        ..get('/favorites', requireAuth(listFavorites))
+        ..put('/favorites/<id>', requireAuth(addFavorite))
+        ..delete('/favorites/<id>', requireAuth(deleteFavorite))
         ..post('/files', requireAuth(uploadFile))
         ..get('/files/<id>', downloadFile);
 

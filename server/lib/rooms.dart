@@ -5,6 +5,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'campus_helpers.dart';
+import 'auth.dart';
 import 'db.dart';
 import 'errors.dart';
 
@@ -15,7 +16,7 @@ Row? findRoom(Object? id) {
   return rows.isEmpty ? null : rows.first;
 }
 
-Map<String, Object?> roomJson(Row row) => {
+Map<String, Object?> roomJson(Row row, {bool isFavorite = false}) => {
       'id': row['id'],
       'name': row['name'],
       'building': row['building'],
@@ -27,6 +28,7 @@ Map<String, Object?> roomJson(Row row) => {
       'opensAt': row['opens_at'],
       'closesAt': row['closes_at'],
       'createdAt': row['created_at'],
+      'isFavorite': isFavorite,
     };
 
 // Complete payload for POST/PUT; the server owns id and createdAt.
@@ -86,14 +88,26 @@ Future<Response> listRooms(Request request) async {
   final rows = db.select(
       'SELECT * FROM rooms WHERE $where ORDER BY id ASC LIMIT ? OFFSET ?',
       [...args, query.limit, query.offset]);
-  return jsonResponse(query.envelope(rows.map(roomJson).toList(), total));
+  final favorites = db
+      .select('SELECT room_id FROM favorites WHERE user_id=?',
+          [currentUserId(request)])
+      .map((r) => r['room_id'])
+      .toSet();
+  return jsonResponse(query.envelope(
+      rows
+          .map((r) => roomJson(r, isFavorite: favorites.contains(r['id'])))
+          .toList(),
+      total));
 }
 
 Future<Response> getRoom(Request request) async {
   final room = findRoom(request.params['id']);
   return room == null
       ? notFound('Room not found')
-      : jsonResponse(roomJson(room));
+      : jsonResponse(roomJson(room,
+          isFavorite: db.select(
+              'SELECT room_id FROM favorites WHERE user_id=? AND room_id=?',
+              [currentUserId(request), room['id']]).isNotEmpty));
 }
 
 Future<Response> createRoom(Request request) async {
@@ -126,7 +140,10 @@ Future<Response> updateRoom(Request request) async {
     db.execute(
         'UPDATE rooms SET name=?, building=?, floor=?, type=?, capacity=?, equipment=?, description=?, opens_at=?, closes_at=? WHERE id=?',
         [...roomValues(body), room['id']]);
-    return jsonResponse(roomJson(findRoom(room['id'])!));
+    return jsonResponse(roomJson(findRoom(room['id'])!,
+        isFavorite: db.select(
+            'SELECT room_id FROM favorites WHERE user_id=? AND room_id=?',
+            [currentUserId(request), room['id']]).isNotEmpty));
   });
 }
 

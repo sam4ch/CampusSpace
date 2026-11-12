@@ -70,6 +70,12 @@ void initDb(String path) {
     );
     CREATE INDEX IF NOT EXISTS bookings_owner ON bookings(user_id, id);
     CREATE INDEX IF NOT EXISTS bookings_interval ON bookings(room_id, date, status);
+    CREATE TABLE IF NOT EXISTS favorites (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY(user_id, room_id)
+    );
   ''');
 }
 
