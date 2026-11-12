@@ -1,0 +1,14 @@
+POST /auth/register -> HTTP 201
+{"user": {"id": 1, "email": "curl@test.md", "name": "Samir"}}
+
+GET /bookings -> HTTP 401
+{"error": {"code": "UNAUTHORIZED", "message": "Missing or invalid token"}}
+
+GET /rooms?limit=1 -> HTTP 200
+{"items": [{"id": 1, "name": "Аудитория 3-304", "building": "Корпус 3", "floor": 3, "type": "Учебная аудитория", "capacity": 30, "equipment": ["Проектор", "Wi-Fi", "Доска"], "description": "Демонстрационное помещение CampusSpace для занятий и командной работы.", "opensAt": "08:00", "closesAt": "20:00", "createdAt": "2026-11-12T19:12:25.641464Z", "isFavorite": false}], "page": 1, "limit": 1, "total": 24}
+
+POST /bookings -> HTTP 201
+{"id": 1, "roomId": 1, "date": "2026-11-14", "startTime": "10:00", "endTime": "11:00", "participants": 12, "purpose": "PAM_L5", "status": "pending", "createdAt": "2026-11-12T19:12:26.195449Z"}
+
+GET /bookings?search=PAM -> HTTP 200
+{"items": [{"id": 1, "roomId": 1, "date": "2026-11-14", "startTime": "10:00", "endTime": "11:00", "participants": 12, "purpose": "PAM_L5", "status": "pending", "createdAt": "2026-11-12T19:12:26.195449Z"}], "page": 1, "limit": 20, "total": 1}
