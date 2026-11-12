@@ -114,16 +114,33 @@ Future<Response> updateRoom(Request request) async {
   final body = await readJsonBody(request);
   final message = validateRoom(body);
   if (message != null) return validationError(message);
-  db.execute(
-      'UPDATE rooms SET name=?, building=?, floor=?, type=?, capacity=?, equipment=?, description=?, opens_at=?, closes_at=? WHERE id=?',
-      [...roomValues(body!), room['id']]);
-  return jsonResponse(roomJson(findRoom(room['id'])!));
+  return atomic(() {
+    if (findRoom(room['id']) == null) return notFound('Room not found');
+    final incompatible = db.select(
+        "SELECT id FROM bookings WHERE room_id=? AND status IN ('pending','approved') AND (participants > ? OR start_time < ? OR end_time > ?) LIMIT 1",
+        [room['id'], body!['capacity'], body['opensAt'], body['closesAt']]);
+    if (incompatible.isNotEmpty) {
+      return conflict(
+          'ROOM_IN_USE', 'Changes would invalidate an active booking');
+    }
+    db.execute(
+        'UPDATE rooms SET name=?, building=?, floor=?, type=?, capacity=?, equipment=?, description=?, opens_at=?, closes_at=? WHERE id=?',
+        [...roomValues(body), room['id']]);
+    return jsonResponse(roomJson(findRoom(room['id'])!));
+  });
 }
 
 Future<Response> deleteRoom(Request request) async {
   if (!isAdmin(request)) return forbidden();
   final room = findRoom(request.params['id']);
   if (room == null) return notFound('Room not found');
-  db.execute('DELETE FROM rooms WHERE id = ?', [room['id']]);
-  return Response(204);
+  return atomic(() {
+    if (db.select('SELECT id FROM bookings WHERE room_id=? LIMIT 1', [
+      room['id']
+    ]).isNotEmpty) {
+      return conflict('ROOM_IN_USE', 'Room has booking history');
+    }
+    db.execute('DELETE FROM rooms WHERE id = ?', [room['id']]);
+    return Response(204);
+  });
 }

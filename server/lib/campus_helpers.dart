@@ -15,6 +15,19 @@ Response forbidden() =>
     apiError(403, 'FORBIDDEN', 'Administrator access required');
 Response conflict(String code, String message) => apiError(409, code, message);
 
+// No awaits inside: validation and mutation share a SQLite write transaction.
+Response atomic(Response Function() action) {
+  db.execute('BEGIN IMMEDIATE');
+  try {
+    final response = action();
+    db.execute('COMMIT');
+    return response;
+  } catch (_) {
+    db.execute('ROLLBACK');
+    rethrow;
+  }
+}
+
 class PageQuery {
   PageQuery(Request request)
       : page = max(

@@ -15,6 +15,7 @@ import 'package:server/errors.dart';
 import 'package:server/files.dart';
 import 'package:server/notes.dart';
 import 'package:server/rooms.dart';
+import 'package:server/bookings.dart';
 
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
@@ -39,6 +40,14 @@ Future<void> main() async {
         ..get('/rooms/<id>', requireAuth(getRoom))
         ..put('/rooms/<id>', requireAuth(updateRoom))
         ..delete('/rooms/<id>', requireAuth(deleteRoom))
+        ..get('/rooms/<id>/availability', requireAuth(roomAvailability))
+        ..get('/bookings', requireAuth(listBookings))
+        ..post('/bookings', requireAuth(createBooking))
+        ..get('/bookings/<id>', requireAuth(getBooking))
+        ..put('/bookings/<id>', requireAuth(updateBooking))
+        ..delete('/bookings/<id>', requireAuth(deleteBooking))
+        ..get('/admin/bookings', requireAuth(listAdminBookings))
+        ..put('/bookings/<id>/status', requireAuth(changeBookingStatus))
         ..post('/files', requireAuth(uploadFile))
         ..get('/files/<id>', downloadFile);
 

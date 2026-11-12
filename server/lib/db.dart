@@ -56,6 +56,20 @@ void initDb(String path) {
       closes_at TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      room_id INTEGER NOT NULL REFERENCES rooms(id),
+      date TEXT NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      participants INTEGER NOT NULL CHECK(participants > 0),
+      purpose TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','cancelled','completed')),
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS bookings_owner ON bookings(user_id, id);
+    CREATE INDEX IF NOT EXISTS bookings_interval ON bookings(room_id, date, status);
   ''');
 }
 
