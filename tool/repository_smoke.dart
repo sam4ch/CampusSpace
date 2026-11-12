@@ -61,6 +61,11 @@ Future<void> main() async {
     );
     // These variables use the unchanged L4 interfaces, not concrete signatures.
     final RoomRepository rooms = HttpRoomRepository(studentApi);
+    final pages = HttpRoomRepository(studentApi);
+    check(value(await pages.fetchPage()).items.length == 20, 'First catalogue page contains 20 rooms');
+    check(value(await pages.fetchPage(page: 2)).items.length == 4, 'Second catalogue page contains remaining 4 rooms');
+    final filtered = value(await pages.fetchPage(search: 'Лаборатория', lab: true, small: true, projector: true));
+    check(filtered.total == 2 && filtered.items.length == 2, 'Search and combined filters run on server before pagination');
     final RoomRepository adminRooms = HttpRoomRepository(adminApi);
     final BookingRepository bookings = HttpBookingRepository(studentApi);
     check(
@@ -202,7 +207,7 @@ Future<void> main() async {
       offline is Err && (offline as Err).msg.contains('Нет соединения'),
       'Stopped backend returns network Err',
     );
-    stdout.writeln('PASS $passed/20 real HTTP repository checks');
+    stdout.writeln('PASS $passed/23 real HTTP repository checks');
   } catch (error, stack) {
     stderr.writeln('FAIL $error\n$stack');
     exitCode = 1;
