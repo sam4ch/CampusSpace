@@ -79,9 +79,27 @@ List<Object?> roomValues(Map<String, dynamic> body) => [
 
 Future<Response> listRooms(Request request) async {
   final query = PageQuery(request);
-  const where =
+  var where =
       r"name LIKE ? ESCAPE '\' OR building LIKE ? ESCAPE '\' OR type LIKE ? ESCAPE '\'";
   final args = [query.pattern, query.pattern, query.pattern];
+  where = '($where)';
+  final params = request.url.queryParameters;
+  if (params['type'] != null) {
+    where += ' AND type=?';
+    args.add(params['type']!);
+  }
+  if (params['maxCapacity'] != null) {
+    final capacity = int.tryParse(params['maxCapacity']!);
+    if (capacity == null || capacity < 1)
+      return validationError('Invalid maxCapacity');
+    where += ' AND capacity <= ?';
+    args.add('$capacity');
+  }
+  if (params['projector'] == 'true') {
+    where += ' AND equipment LIKE ?';
+    args.add('%"Проектор"%');
+  }
+
   final total = db
       .select('SELECT COUNT(*) n FROM rooms WHERE $where', args)
       .first['n'] as int;
@@ -152,9 +170,8 @@ Future<Response> deleteRoom(Request request) async {
   final room = findRoom(request.params['id']);
   if (room == null) return notFound('Room not found');
   return atomic(() {
-    if (db.select('SELECT id FROM bookings WHERE room_id=? LIMIT 1', [
-      room['id']
-    ]).isNotEmpty) {
+    if (db.select('SELECT id FROM bookings WHERE room_id=? LIMIT 1',
+        [room['id']]).isNotEmpty) {
       return conflict('ROOM_IN_USE', 'Room has booking history');
     }
     db.execute('DELETE FROM rooms WHERE id = ?', [room['id']]);

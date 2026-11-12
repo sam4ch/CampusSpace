@@ -190,6 +190,17 @@ paths:
     get:
       operationId: listRooms
       parameters:
+        - name: type
+          in: query
+          schema: {type: string}
+          description: Exact room type, combined with search before pagination.
+        - name: maxCapacity
+          in: query
+          schema: {type: integer, minimum: 1}
+        - name: projector
+          in: query
+          schema: {type: string, enum: ['true', 'false']}
+          description: When true require a projector; otherwise no equipment filter.
         - {$ref: '#/components/parameters/Page'}
         - {$ref: '#/components/parameters/Limit'}
         - {$ref: '#/components/parameters/Search'}
