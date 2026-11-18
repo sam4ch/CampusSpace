@@ -17,6 +17,7 @@ class RegistrationScreen extends StatefulWidget {
 class _RegistrationScreenState extends State<RegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
+  final _groupCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _busy = false;
@@ -24,6 +25,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _groupCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
@@ -37,6 +39,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       _emailCtrl.text,
       _passwordCtrl.text,
       _nameCtrl.text,
+      studyGroup: _groupCtrl.text,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -104,6 +107,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Пароль',
                     prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const ValueKey('registrationGroup'),
+                  controller: _groupCtrl,
+                  enabled: !_busy,
+                  maxLength: 40,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Учебная группа',
+                    hintText: 'Например, TI-235',
+                    prefixIcon: Icon(Icons.groups_outlined),
                   ),
                 ),
                 const SizedBox(height: 24),

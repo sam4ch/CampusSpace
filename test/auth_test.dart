@@ -15,6 +15,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_fixture.dart';
 
 void main() {
+  test(
+    'Study group comes from user JSON; older accounts keep an empty group',
+    () {
+      expect(AuthUser.fromJson(testUser).studyGroup, 'TI-235');
+      expect(
+        AuthUser.fromJson({...testUser}..remove('studyGroup')).studyGroup,
+        '',
+      );
+    },
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(

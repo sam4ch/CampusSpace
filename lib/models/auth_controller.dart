@@ -77,8 +77,14 @@ class AuthController extends ChangeNotifier {
 
   Future<Result<void>> login(String email, String password) =>
       _authenticate(() => api.login(email, password));
-  Future<Result<void>> register(String email, String password, String name) =>
-      _authenticate(() => api.register(email, password, name));
+  Future<Result<void>> register(
+    String email,
+    String password,
+    String name, {
+    String studyGroup = '',
+  }) => _authenticate(
+    () => api.register(email, password, name, studyGroup: studyGroup),
+  );
 
   Future<Result<void>> _authenticate(
     Future<Result<AuthSession>> Function() request,

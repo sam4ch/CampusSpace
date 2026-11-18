@@ -60,6 +60,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 12),
             Text(auth.user?.email ?? '', textAlign: TextAlign.center),
             const SizedBox(height: 16),
+            LabeledValueRow(
+              label: 'Учебная группа',
+              value: auth.user?.studyGroup.isNotEmpty == true
+                  ? auth.user!.studyGroup
+                  : 'Не указана',
+            ),
+            const SizedBox(height: 16),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 100),
               child: DataView(

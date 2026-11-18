@@ -63,6 +63,7 @@ Future<void> main() async {
       'samir@test.md',
       'Campus-123',
       'Самир',
+      studyGroup: 'TI-235',
     );
     require(
       registration is Ok<AuthSession>,
@@ -70,7 +71,9 @@ Future<void> main() async {
     );
     final session = (registration as Ok<AuthSession>).value;
     require(
-      session.user.name == 'Самир' && session.token.isNotEmpty,
+      session.user.name == 'Самир' &&
+          session.user.studyGroup == 'TI-235' &&
+          session.token.isNotEmpty,
       'UTF-8 user and JWT parsed',
     );
     final duplicate = await api.register(
@@ -92,7 +95,9 @@ Future<void> main() async {
     require(login is Ok<AuthSession>, 'Login accepts registered credentials');
     final me = await api.me((login as Ok<AuthSession>).value.token);
     require(
-      me is Ok<AuthUser?> && me.value?.id == session.user.id,
+      me is Ok<AuthUser?> &&
+          me.value?.id == session.user.id &&
+          me.value?.studyGroup == 'TI-235',
       'JWT authorizes GET /me',
     );
     final invalid = await api.me('invalid-token');

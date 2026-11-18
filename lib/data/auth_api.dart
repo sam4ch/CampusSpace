@@ -8,16 +8,23 @@ import 'api_message.dart';
 import 'result.dart';
 
 class AuthUser {
-  const AuthUser({required this.id, required this.email, required this.name});
+  const AuthUser({
+    required this.id,
+    required this.email,
+    required this.name,
+    this.studyGroup = '',
+  });
   final int id;
   final String email;
   final String name;
+  final String studyGroup;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     final user = AuthUser(
       id: json['id'] as int,
       email: json['email'] as String,
       name: json['name'] as String,
+      studyGroup: json['studyGroup'] as String? ?? '',
     );
     if (user.id < 1 || user.email.isEmpty || user.name.isEmpty) {
       throw const FormatException('Invalid user');
@@ -49,11 +56,13 @@ class AuthApi {
   Future<Result<AuthSession>> register(
     String email,
     String password,
-    String name,
-  ) => _post('/auth/register', {
+    String name, {
+    String studyGroup = '',
+  }) => _post('/auth/register', {
     'email': email.trim(),
     'password': password,
     'name': name.trim(),
+    if (studyGroup.trim().isNotEmpty) 'studyGroup': studyGroup.trim(),
   }, 201);
 
   Future<Result<AuthSession>> _post(

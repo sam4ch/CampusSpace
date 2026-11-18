@@ -36,7 +36,12 @@ class MemoryTokens implements TokenStorage {
   }
 }
 
-const testUser = {'id': 1, 'email': 'student@utm.md', 'name': 'Samir'};
+const testUser = {
+  'id': 1,
+  'email': 'student@utm.md',
+  'name': 'Samir',
+  'studyGroup': 'TI-235',
+};
 http.Response authResponse([int status = 200]) => http.Response.bytes(
   utf8.encode(jsonEncode({'token': 'test-token', 'user': testUser})),
   status,

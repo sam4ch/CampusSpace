@@ -148,6 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Samir'), findsOneWidget);
     expect(find.text('student@utm.md'), findsOneWidget);
+    expect(find.text('TI-235'), findsOneWidget);
   });
 
   testWidgets('Startup outage shows retry and recovers without losing token', (
