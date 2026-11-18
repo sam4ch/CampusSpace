@@ -52,6 +52,7 @@ paths:
                 email: {type: string, minLength: 1, pattern: '@'}
                 password: {type: string, minLength: 1}
                 name: {type: string, minLength: 1}
+                studyGroup: {type: string, maxLength: 40, default: ''}
       responses:
         '201': {$ref: '#/components/responses/Auth'}
         '400': {$ref: '#/components/responses/ValidationError'}
@@ -547,6 +548,7 @@ components:
         id: {type: integer, minimum: 1}
         email: {type: string}
         name: {type: string}
+        studyGroup: {type: string, maxLength: 40, default: ''}
     Note:
       type: object
       required: [id, title, content, createdAt]

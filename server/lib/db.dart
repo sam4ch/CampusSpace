@@ -77,6 +77,13 @@ void initDb(String path) {
       PRIMARY KEY(user_id, room_id)
     );
   ''');
+  // Additive migration preserves existing accounts, bookings and favorites.
+  if (!db
+      .select('PRAGMA table_info(users)')
+      .any((row) => row['name'] == 'study_group')) {
+    db.execute(
+        "ALTER TABLE users ADD COLUMN study_group TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 /// Current UTC time in ISO-8601, the format used for all timestamps.

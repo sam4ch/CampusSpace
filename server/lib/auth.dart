@@ -26,6 +26,11 @@ Future<Response> register(Request request) async {
   final email = stringField(body, 'email');
   final password = stringField(body, 'password');
   final name = stringField(body, 'name');
+  if (body['studyGroup'] != null && body['studyGroup'] is! String) {
+    return validationError('studyGroup must be a string');
+  }
+  final group = (body['studyGroup'] as String? ?? '').trim();
+  if (group.length > 40) return validationError('studyGroup is too long');
   if (email == null || !email.contains('@')) {
     return validationError('A valid email is required');
   }
@@ -36,15 +41,15 @@ Future<Response> register(Request request) async {
   if (existing.isNotEmpty) return emailTaken();
 
   db.execute(
-    'INSERT INTO users (email, password_hash, name, created_at) '
-    'VALUES (?, ?, ?, ?)',
-    [email, hashPassword(password), name, nowIso()],
+    'INSERT INTO users (email, password_hash, name, created_at, study_group) '
+    'VALUES (?, ?, ?, ?, ?)',
+    [email, hashPassword(password), name, nowIso(), group],
   );
   final id = db.lastInsertRowId;
 
   return jsonResponse({
     'token': issueToken(id),
-    'user': {'id': id, 'email': email, 'name': name},
+    'user': {'id': id, 'email': email, 'name': name, 'studyGroup': group},
   }, status: 201);
 }
 
@@ -67,20 +72,30 @@ Future<Response> login(Request request) async {
 
   return jsonResponse({
     'token': issueToken(user['id'] as int),
-    'user': {'id': user['id'], 'email': user['email'], 'name': user['name']},
+    'user': {
+      'id': user['id'],
+      'email': user['email'],
+      'name': user['name'],
+      'studyGroup': user['study_group']
+    },
   });
 }
 
 /// GET /me  (Bearer) -> 200 {id, email, name}
 Future<Response> me(Request request) async {
   final rows = db.select(
-    'SELECT id, email, name FROM users WHERE id = ?',
+    'SELECT id, email, name, study_group FROM users WHERE id = ?',
     [currentUserId(request)],
   );
   if (rows.isEmpty) return unauthorized();
   final user = rows.first;
   return jsonResponse(
-    {'id': user['id'], 'email': user['email'], 'name': user['name']},
+    {
+      'id': user['id'],
+      'email': user['email'],
+      'name': user['name'],
+      'studyGroup': user['study_group']
+    },
   );
 }
 
