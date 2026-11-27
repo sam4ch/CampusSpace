@@ -25,7 +25,7 @@ void main() {
   runApp(const CampusSpaceRoot());
 }
 
-/// Composition root: auth is real; collection repositories switch in L5 task 5.
+/// Composition root: authenticated HTTP repositories, replaceable in tests.
 class CampusSpaceRoot extends StatefulWidget {
   const CampusSpaceRoot({
     super.key,

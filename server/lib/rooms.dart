@@ -90,8 +90,9 @@ Future<Response> listRooms(Request request) async {
   }
   if (params['maxCapacity'] != null) {
     final capacity = int.tryParse(params['maxCapacity']!);
-    if (capacity == null || capacity < 1)
+    if (capacity == null || capacity < 1) {
       return validationError('Invalid maxCapacity');
+    }
     where += ' AND capacity <= ?';
     args.add('$capacity');
   }
