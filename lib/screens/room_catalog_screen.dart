@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../models/room_model.dart';
 import '../widgets/data_view.dart';
 import '../widgets/room_card.dart';
+import '../widgets/section_intro.dart';
 
 class RoomCatalogScreen extends StatefulWidget {
   const RoomCatalogScreen({super.key});
@@ -57,7 +58,14 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const SectionIntro(
+                      eyebrow: 'Ваш кампус',
+                      title: 'Место для ваших идей',
+                      subtitle: 'Для учёбы, встреч и совместных проектов.',
+                    ),
+                    const SizedBox(height: 20),
                     TextField(
                       controller: _search,
                       onChanged: (value) {
@@ -115,6 +123,9 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
                     ),
                     Text(
                       'Загружено ${catalog.items.length} из ${catalog.total} · избранных ${model.favoriteCount}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -132,7 +143,12 @@ class _RoomCatalogScreenState extends State<RoomCatalogScreen> {
                 ),
               Expanded(
                 child: rooms.isEmpty
-                    ? const Center(child: Text('Помещения не найдены'))
+                    ? const EmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: 'Помещения не найдены',
+                        message:
+                            'Попробуйте другое название или измените фильтры.',
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         itemCount: rooms.length,

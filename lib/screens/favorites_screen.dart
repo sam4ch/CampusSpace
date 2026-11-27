@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/room_model.dart';
 import '../widgets/data_view.dart';
 import '../widgets/room_card.dart';
+import '../widgets/section_intro.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
@@ -30,7 +31,15 @@ class FavoritesScreen extends StatelessWidget {
           models: [model],
           onRetry: () => context.read<RoomModel>().load(),
           builder: (_) => rooms.isEmpty
-              ? const Center(child: Text('В избранном пока нет помещений'))
+              ? EmptyState(
+                  icon: Icons.favorite_border_rounded,
+                  title: 'Любимые места — здесь',
+                  message: 'В избранном пока нет помещений',
+                  action: FilledButton(
+                    onPressed: () => context.go('/rooms'),
+                    child: const Text('Открыть каталог'),
+                  ),
+                )
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: rooms.length,

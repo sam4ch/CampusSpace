@@ -187,7 +187,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'L4: заявка сохранится в памяти до перезапуска приложения.',
+                    'Проверьте дату и время. После отправки заявка будет ожидать рассмотрения.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],

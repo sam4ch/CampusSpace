@@ -21,6 +21,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _busy = false;
+  bool _passwordVisible = false;
 
   @override
   void dispose() {
@@ -69,6 +70,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   'Создать аккаунт',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  'Ваше место в кампусе начинается здесь.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 TextFormField(
                   key: const ValueKey('registrationName'),
@@ -101,12 +109,26 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   controller: _passwordCtrl,
                   enabled: !_busy,
                   validator: AuthValidators.password,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _register(),
-                  obscureText: true,
-                  decoration: const InputDecoration(
+                  textInputAction: TextInputAction.next,
+                  obscureText: !_passwordVisible,
+                  decoration: InputDecoration(
                     labelText: 'Пароль',
-                    prefixIcon: Icon(Icons.lock_outline),
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      tooltip: _passwordVisible
+                          ? 'Скрыть пароль'
+                          : 'Показать пароль',
+                      onPressed: _busy
+                          ? null
+                          : () => setState(
+                              () => _passwordVisible = !_passwordVisible,
+                            ),
+                      icon: Icon(
+                        _passwordVisible
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -115,6 +137,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   controller: _groupCtrl,
                   enabled: !_busy,
                   maxLength: 40,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _register(),
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
                     labelText: 'Учебная группа',

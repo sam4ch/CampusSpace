@@ -7,6 +7,7 @@ import '../models/room_model.dart';
 import '../models/booking_model.dart';
 import '../widgets/data_view.dart';
 import '../widgets/labeled_value_row.dart';
+import '../widgets/section_intro.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -54,19 +55,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Icon(Icons.person_outline, size: 64),
-            const SizedBox(height: 12),
-            Text(auth.user?.name ?? 'CampusSpace', textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            Text(auth.user?.email ?? '', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            LabeledValueRow(
-              label: 'Учебная группа',
-              value: auth.user?.studyGroup.isNotEmpty == true
-                  ? auth.user!.studyGroup
-                  : 'Не указана',
+            const SectionIntro(
+              eyebrow: 'Личное пространство',
+              title: 'Всё под рукой',
+              subtitle: 'Ваш аккаунт и бронирования кампуса.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer,
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        size: 32,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      auth.user?.name ?? 'CampusSpace',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      auth.user?.email ?? '',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: Divider(height: 1),
+                    ),
+                    LabeledValueRow(
+                      label: 'Учебная группа',
+                      value: auth.user?.studyGroup.isNotEmpty == true
+                          ? auth.user!.studyGroup
+                          : 'Не указана',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Мой CampusSpace',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 100),
               child: DataView(
@@ -75,28 +118,76 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   context.read<RoomModel>().load();
                   context.read<BookingModel>().load();
                 },
-                builder: (_) => Column(
-                  children: [
-                    LabeledValueRow(
-                      label: 'Помещений',
-                      value: '${rooms.rooms.length}',
-                    ),
-                    LabeledValueRow(
-                      label: 'В избранном',
-                      value: '${rooms.favoriteCount}',
-                    ),
-                    LabeledValueRow(
-                      label: 'Всего заявок',
-                      value: '${bookings.bookings.length}',
-                    ),
-                    LabeledValueRow(
-                      label: 'Активных заявок',
-                      value: '${bookings.activeCount}',
-                    ),
-                  ],
+                builder: (_) => LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final item in [
+                        (
+                          Icons.meeting_room_outlined,
+                          'Помещений',
+                          '${rooms.rooms.length}',
+                        ),
+                        (
+                          Icons.favorite_border,
+                          'В избранном',
+                          '${rooms.favoriteCount}',
+                        ),
+                        (
+                          Icons.event_note_outlined,
+                          'Всего заявок',
+                          '${bookings.bookings.length}',
+                        ),
+                        (
+                          Icons.schedule_outlined,
+                          'Активных заявок',
+                          '${bookings.activeCount}',
+                        ),
+                      ])
+                        SizedBox(
+                          width: (constraints.maxWidth - 12) / 2,
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    item.$1,
+                                    size: 21,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    item.$3,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    item.$2,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
+            const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: auth.isBusy ? null : _logout,
               icon: const Icon(Icons.logout),

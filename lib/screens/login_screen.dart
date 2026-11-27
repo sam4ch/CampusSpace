@@ -7,6 +7,7 @@ import '../models/auth_controller.dart';
 import '../data/result.dart';
 
 import '../validation/auth_validators.dart';
+import '../widgets/space_artwork.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _busy = false;
+  bool _passwordVisible = false;
 
   @override
   void dispose() {
@@ -50,7 +52,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -63,18 +64,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.meeting_room, size: 72, color: colors.primary),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 160, child: SpaceArtwork()),
+                    const SizedBox(height: 28),
                     Text(
                       'CampusSpace',
-                      textAlign: TextAlign.center,
+                      textAlign: TextAlign.left,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Удобное бронирование помещений кампуса',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      textAlign: TextAlign.left,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
@@ -97,11 +100,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       validator: AuthValidators.password,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _login(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Пароль',
-                        prefixIcon: Icon(Icons.lock_outline),
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          tooltip: _passwordVisible
+                              ? 'Скрыть пароль'
+                              : 'Показать пароль',
+                          onPressed: _busy
+                              ? null
+                              : () => setState(
+                                  () => _passwordVisible = !_passwordVisible,
+                                ),
+                          icon: Icon(
+                            _passwordVisible
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                        ),
                       ),
-                      obscureText: true,
+                      obscureText: !_passwordVisible,
                     ),
                     const SizedBox(height: 24),
                     FilledButton(

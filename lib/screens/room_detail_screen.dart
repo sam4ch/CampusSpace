@@ -7,6 +7,7 @@ import '../models/room_model.dart';
 import '../models/booking_model.dart';
 import '../widgets/data_view.dart';
 import '../widgets/labeled_value_row.dart';
+import '../widgets/space_artwork.dart';
 import 'not_found_screen.dart';
 
 class RoomDetailScreen extends StatelessWidget {
@@ -19,7 +20,6 @@ class RoomDetailScreen extends StatelessWidget {
     final model = context.watch<RoomModel>();
     final bookings = context.watch<BookingModel>();
     final room = model.byId(id);
-    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(room?.name ?? 'Помещение')),
       body: SafeArea(
@@ -37,18 +37,7 @@ class RoomDetailScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Container(
-                  height: 180,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    Icons.meeting_room_outlined,
-                    size: 88,
-                    color: colors.onPrimaryContainer,
-                  ),
-                ),
+                SizedBox(height: 180, child: SpaceArtwork(type: room.type)),
                 const SizedBox(height: 20),
                 Text(
                   room.name,
@@ -79,7 +68,7 @@ class RoomDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Активные заявки на помещение',
+                  'Мои активные заявки',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),

@@ -7,6 +7,7 @@ import '../models/room_model.dart';
 import '../widgets/booking_card.dart';
 import '../widgets/booking_actions.dart';
 import '../widgets/data_view.dart';
+import '../widgets/section_intro.dart';
 
 class MyBookingsScreen extends StatelessWidget {
   const MyBookingsScreen({super.key});
@@ -38,15 +39,26 @@ class MyBookingsScreen extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Всего заявок: ${model.bookings.length} · активных: ${model.activeCount}',
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SectionIntro(
+                    eyebrow: 'Моё расписание',
+                    title: 'Планы на кампус',
+                    subtitle:
+                        'Всего заявок: ${model.bookings.length} · активных: ${model.activeCount}',
+                  ),
                 ),
               ),
               Expanded(
                 child: model.bookings.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Заявок пока нет. Выберите помещение в каталоге.',
+                    ? EmptyState(
+                        icon: Icons.event_available_outlined,
+                        title: 'Заявок пока нет',
+                        message:
+                            'Заявок пока нет. Выберите помещение в каталоге.',
+                        action: FilledButton(
+                          onPressed: () => context.go('/rooms'),
+                          child: const Text('Выбрать помещение'),
                         ),
                       )
                     : ListView.builder(

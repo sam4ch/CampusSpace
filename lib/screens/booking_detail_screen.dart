@@ -66,14 +66,14 @@ class BookingDetailScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        room?.name ?? 'Помещение ${booking.roomId} недоступно',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
+                    Text(
+                      room?.name ?? 'Помещение ${booking.roomId} недоступно',
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
+                    const SizedBox(height: 12),
                     BookingStatusBadge(status: booking.status),
                   ],
                 ),
@@ -104,7 +104,7 @@ class BookingDetailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'L4: изменения хранятся в памяти до перезапуска приложения.',
+                  'Здесь отображаются сведения о заявке и её текущий статус.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 if (booking.status == BookingStatus.pending ||
