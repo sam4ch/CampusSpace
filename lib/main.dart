@@ -18,6 +18,7 @@ import 'data/api_client.dart';
 import 'data/http_room_repository.dart';
 import 'data/http_booking_repository.dart';
 import 'router.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -171,13 +172,7 @@ class CampusSpaceApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'CampusSpace',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF246A73)),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
-    ),
+    theme: AppTheme.light,
     routerConfig: routerConfig,
   );
 }

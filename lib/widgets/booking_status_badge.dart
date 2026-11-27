@@ -13,8 +13,8 @@ class BookingStatusBadge extends StatelessWidget {
     final (label, background, foreground) = switch (status) {
       BookingStatus.pending => (
         'Ожидает',
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
       ),
       BookingStatus.approved => (
         'Подтверждена',
@@ -33,8 +33,8 @@ class BookingStatusBadge extends StatelessWidget {
       ),
       BookingStatus.completed => (
         'Завершена',
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
       ),
     };
 

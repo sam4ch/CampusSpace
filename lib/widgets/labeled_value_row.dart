@@ -14,8 +14,23 @@ class LabeledValueRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 125, child: Text(label, style: textTheme.bodyMedium)),
-          Expanded(child: Text(value, style: textTheme.bodyLarge)),
+          Expanded(
+            flex: 4,
+            child: Text(
+              label,
+              style: textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 6,
+            child: Text(
+              value,
+              style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
         ],
       ),
     );

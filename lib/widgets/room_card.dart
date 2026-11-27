@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/room.dart';
+import 'space_artwork.dart';
 
 class RoomCard extends StatelessWidget {
   const RoomCard({super.key, required this.room, required this.onTap});
@@ -21,18 +22,10 @@ class RoomCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  Icons.meeting_room_outlined,
-                  color: colors.onPrimaryContainer,
-                  size: 32,
-                ),
+              SizedBox(
+                width: 70,
+                height: 88,
+                child: SpaceArtwork(type: room.type, compact: true),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -45,8 +38,15 @@ class RoomCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${room.building} · ${room.floor} этаж · ${room.type}',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      '${room.building} · ${room.floor} этаж',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      room.type,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -63,7 +63,12 @@ class RoomCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: colors.onSurfaceVariant,
+              ),
             ],
           ),
         ),

@@ -13,35 +13,50 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: navigationShell,
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: navigationShell.currentIndex,
-      onDestinationSelected: navigationShell.goBranch,
-      destinations: [
-        const NavigationDestination(
-          icon: Icon(Icons.meeting_room_outlined),
-          label: 'Каталог',
+    bottomNavigationBar: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
         ),
-        NavigationDestination(
-          icon: Consumer<BookingModel>(
-            builder: (_, model, child) =>
-                Badge(label: Text('${model.activeCount}'), child: child!),
-            child: const Icon(Icons.event_note_outlined),
+      ),
+      child: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: navigationShell.goBranch,
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.meeting_room_outlined),
+            selectedIcon: Icon(Icons.meeting_room),
+            label: 'Каталог',
           ),
-          label: 'Мои заявки',
-        ),
-        NavigationDestination(
-          icon: Consumer<RoomModel>(
-            builder: (_, model, child) =>
-                Badge(label: Text('${model.favoriteCount}'), child: child!),
-            child: const Icon(Icons.favorite_border),
+          NavigationDestination(
+            icon: Consumer<BookingModel>(
+              builder: (_, model, child) => Badge(
+                isLabelVisible: model.activeCount > 0,
+                label: Text('${model.activeCount}'),
+                child: child!,
+              ),
+              child: const Icon(Icons.event_note_outlined),
+            ),
+            label: 'Мои заявки',
           ),
-          label: 'Избранное',
-        ),
-        const NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          label: 'Профиль',
-        ),
-      ],
+          NavigationDestination(
+            icon: Consumer<RoomModel>(
+              builder: (_, model, child) => Badge(
+                isLabelVisible: model.favoriteCount > 0,
+                label: Text('${model.favoriteCount}'),
+                child: child!,
+              ),
+              child: const Icon(Icons.favorite_border),
+            ),
+            label: 'Избранное',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Профиль',
+          ),
+        ],
+      ),
     ),
   );
 }

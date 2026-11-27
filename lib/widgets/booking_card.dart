@@ -28,20 +28,42 @@ class BookingCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      room?.name ?? 'Помещение ${booking.roomId} недоступно',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                  Text(
+                    room?.name ?? 'Помещение ${booking.roomId} недоступно',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   BookingStatusBadge(status: booking.status),
                 ],
               ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(
+                    Icons.schedule_outlined,
+                    size: 17,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      '${booking.date} · ${booking.time}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
-              Text(booking.id),
-              Text('${booking.date} · ${booking.time}'),
+              Text(
+                booking.id,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
               const SizedBox(height: 4),
               Text(
                 booking.purpose,
